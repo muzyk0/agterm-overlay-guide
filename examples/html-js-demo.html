@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>HTML + JS демо</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    font-family: ui-sans-serif, -apple-system, "SF Pro Display", system-ui, sans-serif;
+    background:
+      radial-gradient(800px 400px at 10% 0%, color-mix(in srgb, var(--agterm-color-4, #6ea8fe) 25%, transparent), transparent 60%),
+      radial-gradient(700px 500px at 100% 100%, color-mix(in srgb, var(--agterm-color-5, #c084fc) 20%, transparent), transparent 60%),
+      var(--agterm-background, #0f1115);
+    color: var(--agterm-foreground, #e5e7eb);
+    display: grid; place-items: center;
+    padding: 24px;
+  }
+  .wrap { width: min(760px, 100%); }
+  .card {
+    position: relative; overflow: hidden;
+    background: color-mix(in srgb, var(--agterm-foreground, #fff) 6%, transparent);
+    border: 1px solid color-mix(in srgb, var(--agterm-foreground, #fff) 16%, transparent);
+    border-radius: 22px; padding: 28px 28px 24px;
+    box-shadow: 0 24px 70px -30px rgba(0,0,0,.6);
+  }
+  .top { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+  h1 { font-size: 24px; margin: 0; letter-spacing: -.02em; }
+  .clock { font-variant-numeric: tabular-nums; font-family: ui-monospace, Menlo, monospace; font-size: 15px; color: var(--agterm-color-2, #4ade80); }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 16px 0; }
+  button {
+    font: inherit; font-weight: 600; cursor: pointer;
+    color: var(--agterm-background, #111);
+    background: var(--agterm-color-4, #6ea8fe);
+    border: none; border-radius: 11px; padding: 10px 16px;
+    transition: transform .12s ease, filter .12s ease;
+  }
+  button:hover { filter: brightness(1.1); }
+  button:active { transform: scale(.96); }
+  button.alt { background: color-mix(in srgb, var(--agterm-foreground, #fff) 16%, transparent); color: var(--agterm-foreground, #eee); }
+  .counter { font-size: 20px; font-weight: 700; color: var(--agterm-color-3, #fbbf24); min-width: 42px; text-align: center; font-variant-numeric: tabular-nums; }
+  canvas { width: 100%; height: 130px; display: block; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--agterm-foreground, #fff) 12%, transparent); background: color-mix(in srgb, var(--agterm-background, #000) 35%, transparent); }
+  pre {
+    margin: 14px 0 0; padding: 12px 14px; max-height: 150px; overflow: auto;
+    font-size: 12.5px; line-height: 1.45; border-radius: 12px;
+    background: color-mix(in srgb, var(--agterm-background, #000) 45%, transparent);
+    border: 1px solid color-mix(in srgb, var(--agterm-foreground, #fff) 12%, transparent);
+    white-space: pre-wrap; word-break: break-word;
+  }
+  .hint { font-size: 13px; opacity: .65; margin-top: 12px; }
+  kbd { font-family: ui-monospace, Menlo, monospace; font-size: 12px; padding: 2px 6px; border-radius: 6px; background: color-mix(in srgb, var(--agterm-foreground, #fff) 12%, transparent); }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <div class="top">
+        <h1>HTML + JS работает 🎉</h1>
+        <div class="clock" id="clock">--:--:--</div>
+      </div>
+
+      <canvas id="cv"></canvas>
+
+      <div class="row">
+        <button id="inc">Кликни меня</button>
+        <span class="counter" id="counter">0</span>
+        <button class="alt" id="treeBtn">Запросить tree() у agterm</button>
+      </div>
+
+      <pre id="out">Нажми кнопку — страница вызовет agterm.request('tree') через мост и покажет сессии.</pre>
+      <div class="hint">Скрипты включены флагом <kbd>--js</kbd>. Закрыть: <kbd>⌘W</kbd>.</div>
+    </div>
+  </div>
+
+<script>
+  // Часы
+  const clock = document.getElementById('clock');
+  function tick() {
+    const d = new Date();
+    clock.textContent = d.toLocaleTimeString('ru-RU');
+  }
+  tick(); setInterval(tick, 1000);
+
+  // Счётчик
+  let n = 0;
+  const counter = document.getElementById('counter');
+  document.getElementById('inc').addEventListener('click', () => {
+    n++;
+    counter.textContent = n;
+    counter.animate([{ transform: 'scale(1.35)' }, { transform: 'scale(1)' }], { duration: 180, easing: 'ease-out' });
+    burst();
+  });
+
+  // Анимация на canvas: плавающие частицы
+  const cv = document.getElementById('cv');
+  const ctx = cv.getContext('2d');
+  let W, H, particles = [];
+  function resize() {
+    const r = cv.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    cv.width = Math.max(1, Math.round(r.width * dpr));
+    cv.height = Math.max(1, Math.round(r.height * dpr));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    W = r.width; H = r.height;
+    const colors = ['#6ea8fe', '#c084fc', '#4ade80', '#fbbf24', '#f472b6'];
+    particles = Array.from({ length: 46 }, () => ({
+      x: Math.random() * W, y: Math.random() * H,
+      vx: (Math.random() - .5) * .6, vy: (Math.random() - .5) * .6,
+      r: 1.5 + Math.random() * 2.5,
+      c: colors[Math.floor(Math.random() * colors.length)]
+    }));
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  function frame() {
+    ctx.clearRect(0, 0, W, H);
+    for (const p of particles) {
+      p.x += p.vx; p.y += p.vy;
+      if (p.x < 0 || p.x > W) p.vx *= -1;
+      if (p.y < 0 || p.y > H) p.vy *= -1;
+      ctx.globalAlpha = 0.8;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = p.c;
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    requestAnimationFrame(frame);
+  }
+  frame();
+
+  function burst() {
+    for (let i = 0; i < 10; i++) {
+      const p = particles[Math.floor(Math.random() * particles.length)];
+      p.vx += (Math.random() - .5) * 4;
+      p.vy += (Math.random() - .5) * 4;
+    }
+  }
+
+  // Мост к agterm
+  const out = document.getElementById('out');
+  document.getElementById('treeBtn').addEventListener('click', async () => {
+    out.textContent = 'Запрашиваю...';
+    try {
+      if (typeof agterm === 'undefined' || !agterm.request) {
+        out.textContent = 'Мост agterm недоступен — страница открыта без --js?';
+        return;
+      }
+      const res = await agterm.request('tree');
+      const t = (res && res.tree) ? res.tree : res;
+      const sessions = ((t && t.workspaces) || []).flatMap(w => (w.sessions || []).map(s => ({
+        name: s.name, active: !!s.active, overlay: !!s.overlay, hasSplit: !!s.hasSplit
+      })));
+      out.textContent = 'Сессии в окне:\n' + sessions.map(s =>
+        `${s.active ? '●' : '○'} ${s.name}${s.overlay ? '  [overlay]' : ''}${s.hasSplit ? '  [split]' : ''}`
+      ).join('\n');
+    } catch (e) {
+      out.textContent = 'Ошибка моста: ' + e;
+    }
+  });
+</script>
+</body>
+</html>

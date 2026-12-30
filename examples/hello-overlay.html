@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Привет из overlay</title>
+<style>
+  :root {
+    --bg: var(--agterm-background, #111);
+    --fg: var(--agterm-foreground, #eee);
+    --accent: var(--agterm-color-4, #6ea8fe);
+    --ok: var(--agterm-color-2, #4ade80);
+    --warn: var(--agterm-color-3, #fbbf24);
+    --mag: var(--agterm-color-5, #c084fc);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background:
+      radial-gradient(900px 500px at 15% 0%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 60%),
+      radial-gradient(700px 500px at 100% 100%, color-mix(in srgb, var(--mag) 18%, transparent), transparent 60%),
+      var(--bg);
+    color: var(--fg);
+    font-family: ui-sans-serif, -apple-system, "SF Pro Display", "Inter", system-ui, sans-serif;
+    display: grid;
+    place-items: center;
+    min-height: 100%;
+    padding: 32px;
+  }
+  .card {
+    width: min(720px, 100%);
+    background: color-mix(in srgb, var(--fg) 6%, transparent);
+    border: 1px solid color-mix(in srgb, var(--fg) 16%, transparent);
+    border-radius: 24px;
+    padding: 44px 44px 36px;
+    box-shadow: 0 30px 80px -30px rgba(0,0,0,.55);
+    backdrop-filter: blur(14px);
+    position: relative;
+    overflow: hidden;
+  }
+  .card::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--accent), var(--mag), var(--ok), var(--accent));
+    background-size: 300% 100%;
+    animation: slide 6s linear infinite;
+  }
+  @keyframes slide { to { background-position: 300% 0; } }
+  .badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 13px; letter-spacing: .04em; text-transform: uppercase;
+    color: var(--ok);
+    border: 1px solid color-mix(in srgb, var(--ok) 40%, transparent);
+    background: color-mix(in srgb, var(--ok) 12%, transparent);
+    padding: 5px 12px; border-radius: 999px;
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); animation: pulse 1.8s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .3; transform: scale(.8); } }
+  h1 { font-size: clamp(30px, 6vw, 46px); margin: 20px 0 10px; letter-spacing: -.02em; line-height: 1.05; }
+  h1 span { color: var(--accent); }
+  p { color: color-mix(in srgb, var(--fg) 72%, transparent); font-size: 17px; line-height: 1.55; margin: 0 0 26px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 26px; }
+  .tile {
+    border: 1px solid color-mix(in srgb, var(--fg) 14%, transparent);
+    background: color-mix(in srgb, var(--fg) 4%, transparent);
+    border-radius: 14px; padding: 14px 16px;
+  }
+  .tile .k { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; opacity: .55; margin-bottom: 6px; }
+  .tile .v { font-size: 15px; font-weight: 600; }
+  .tile .v.blue { color: var(--accent); }
+  .tile .v.green { color: var(--ok); }
+  .tile .v.warn { color: var(--warn); }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 14px; opacity: .75; }
+  kbd {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    background: color-mix(in srgb, var(--fg) 10%, transparent);
+    border: 1px solid color-mix(in srgb, var(--fg) 18%, transparent);
+    border-bottom-width: 2px;
+    border-radius: 6px; padding: 2px 7px; font-size: 12.5px;
+  }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="badge"><span class="dot"></span> agterm overlay запущен</div>
+    <h1>Привет! <span>Тут что-то есть ✨</span></h1>
+    <p>Это полноценная HTML-страница, открытая в overlay поверх сессии. Пока она здесь — можно закрыть её клавишей <kbd>⌘W</kbd> или кнопкой закрытия на полосе сверху.</p>
+    <div class="grid">
+      <div class="tile"><div class="k">Режим</div><div class="v blue">HTML overlay</div></div>
+      <div class="tile"><div class="k">Тема</div><div class="v green">нативная</div></div>
+      <div class="tile"><div class="k">Сессия</div><div class="v warn">vladislav</div></div>
+    </div>
+    <div class="row">
+      <span>Закрыть:</span> <kbd>⌘W</kbd>
+      <span>·</span>
+      <span>Скрыть/показать overlay: <kbd>⇧⌘J</kbd></span>
+    </div>
+  </div>
+</body>
+</html>
